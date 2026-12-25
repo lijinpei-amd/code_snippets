@@ -34,6 +34,14 @@ CMAKE_ARGS=(
     -G Ninja
     -DCMAKE_BUILD_TYPE="$LLVM_BUILD_TYPE"
     -DLLVM_CCACHE_BUILD=ON
+    # No PCH: a .pch embeds the absolute paths of the headers it was built
+    # from, and ccache's base_dir makes it hit across worktrees, so worktree A
+    # gets a .pch pointing at worktree B's headers and clang rejects it once
+    # B's checkout moves ("has been modified since the precompiled header").
+    -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+    # Same for the LLVM_OPTIMIZED_TABLEGEN sub-build in build/NATIVE: it is a
+    # separate cmake configure that doesn't inherit the line above.
+    -DCROSS_TOOLCHAIN_FLAGS_LLVM_NATIVE=-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
     -DLLVM_USE_SPLIT_DWARF=ON
     -DLLVM_ENABLE_ASSERTIONS=ON
     -DCMAKE_C_COMPILER=clang
